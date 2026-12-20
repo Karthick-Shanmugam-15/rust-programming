@@ -2,6 +2,7 @@ mod code;
 
 use code::has_duplicate::has_duplicate;
 use code::is_anagram::is_anagram;
+use code::two_sum::two_sum;
 
 fn main() {
     let has_duplicate = has_duplicate(vec![1, 2, 3, 4, 5, 5, 8]);
@@ -9,4 +10,7 @@ fn main() {
 
     let is_anagram = is_anagram("listen".to_string(), "silent".to_string());
     println!("Is anagram: {}", is_anagram);
+
+    let two_sum_result = two_sum(vec![2, 7, 11, 15], 9);
+    println!("Two sum result: {:?}", two_sum_result);
 }
