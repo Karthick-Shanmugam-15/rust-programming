@@ -30,6 +30,6 @@ pub fn top_k_frequent(times: i32) -> Vec<i32> {
         }
         idx += 1;
     }
-    
+
     result
 }
