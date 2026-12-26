@@ -19,5 +19,7 @@ fn main() {
     let two_sum_result = two_sum(vec![2, 7, 11, 15], 9);
     println!("Two sum result: {:?}", two_sum_result);
 
+    let top_k_frequent_result = code::top_k_frequent::top_k_frequent(2);
+
     priority_queue::pq();
 }
