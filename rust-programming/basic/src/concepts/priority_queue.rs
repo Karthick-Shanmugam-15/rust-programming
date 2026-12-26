@@ -1,4 +1,4 @@
-use std::cmp::{min, Reverse, Ordering};
+use std::cmp::{Reverse, Ordering};
 use std::collections::BinaryHeap;
 use rand::RngExt;
 

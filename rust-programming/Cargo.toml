@@ -1,5 +1,6 @@
 [workspace]
 members = ["basic", "codes"]
+resolver = "3"
 
-[workspace. Dependencies]
+[workspace.dependencies]
 rand = "0.9"
