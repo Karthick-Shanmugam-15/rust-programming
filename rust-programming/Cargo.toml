@@ -1,6 +1,5 @@
-[package]
-name = "rust-programming"
-version = "0.1.0"
-edition = "2024"
+[workspace]
+members = ["basic", "codes"]
 
-[dependencies]
+[workspace. Dependencies]
+rand = "0.9"
