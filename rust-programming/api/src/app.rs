@@ -1,7 +1,5 @@
 use axum;
 
-mod health;
-
 pub enum HttpMethod {
     GET,
     POST,
@@ -26,7 +24,7 @@ pub fn routes() -> axum::Router {
 
         match route.method {
             HttpMethod::GET => {
-                let _ = router.route(route.url.as_str(), axum::routing::get(crate::features::health::health_check));
+                router = router.route(route.url.as_str(), axum::routing::get(crate::features::health::health_check));
             }
             _ => {
                 println!("This api path has not been registered yet in app::register_routes(): {}", route.url);

@@ -1,8 +1,10 @@
 
-use axum::extract::{ Json };
+use axum::Json;
+use serde::Serialize;
 
 
-struct HealthCheckResponse {
+#[derive(Serialize)]
+pub struct HealthCheckResponse {
     status: String,
     msg: String,
 }

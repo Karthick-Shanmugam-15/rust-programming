@@ -1,4 +1,5 @@
 mod app;
+mod features;
 
 #[tokio::main]
 async fn main() {
