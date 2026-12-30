@@ -7,6 +7,7 @@ use tracing::error;
 use std::collections::HashMap;
 use crate::models::reader::{LokiResult, Param};
 use reqwest::Client;
+use reqwest::header::{HeaderMap, HeaderValue};
 
 pub async  fn run_query(config: models::reader::Config) {
     let counter_map: Arc<Mutex<HashMap<String, LokiResult>>> = Arc::new(Mutex::new(HashMap::new()));
@@ -105,7 +106,14 @@ async fn call_loki(client: &Client, param: Param, counter_map: &Arc<Mutex<HashMa
     let  url = std::env::var("URL")
         .unwrap_or_else(|_| "http://localhost:3100/loki/api/v1/query_range".to_string());
 
-    let (success, error, not_200) = match client.get(url).query(&param).send().await {
+    let org_id = std::env::var("ORG_ID").unwrap_or_else(|_| "b8eed7a6-b56c-46fb-b4ab-9dbe260533e7".to_string());
+
+    let mut headers = HeaderMap::default();
+    headers.insert("X-Scope-OrgID", HeaderValue::from_str(&org_id).expect("org_id has invalid header characters"),
+    );
+
+    let (success, error, not_200) = match client.get(url).query(&param)
+        .headers(headers).send().await {
         Ok(res) if !res.status().is_success() => {
             let status = res.status();
             let body = res.text().await.unwrap_or_default();
@@ -114,7 +122,7 @@ async fn call_loki(client: &Client, param: Param, counter_map: &Arc<Mutex<HashMa
         }
         Ok(_) => { (1, 0, 0) }
         Err(e) => {
-            error!("request failed: {:?}", e);
+            error!("query_type = {}, request failed: {:?}", query_type, e);
             (0, 1, 0)
         }
     };
