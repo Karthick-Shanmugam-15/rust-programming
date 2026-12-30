@@ -9,15 +9,9 @@ use serde::Serialize;
 pub struct Param {
     pub query: String,
     pub limit: usize,
-    pub start_date: DateTime<Utc>,
-    pub end_date: DateTime<Utc>,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
 }
-
-
-
-
-
-
 
 pub struct DistributeRequest {
     pub counter: AtomicUsize,
@@ -33,4 +27,12 @@ impl DistributeRequest {
 pub struct Config {
     pub users: usize,
     pub time_to_run: usize,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LokiResult {
+    pub success: u32,
+    pub error: u32,
+    pub count: u32,
+    pub not_200: u32,
 }
