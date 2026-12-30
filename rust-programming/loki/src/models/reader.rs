@@ -1,0 +1,36 @@
+
+use std::env;
+use std::sync::atomic::AtomicUsize;
+use chrono::{DateTime, Utc};
+use serde;
+use serde::Serialize;
+
+#[derive(Serialize)]
+pub struct Param {
+    pub query: String,
+    pub limit: usize,
+    pub start_date: DateTime<Utc>,
+    pub end_date: DateTime<Utc>,
+}
+
+
+
+
+
+
+
+pub struct DistributeRequest {
+    pub counter: AtomicUsize,
+}
+
+impl DistributeRequest {
+    pub fn increment(&self) -> usize {
+        self.counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    }
+}
+
+
+pub struct Config {
+    pub users: usize,
+    pub time_to_run: usize,
+}
