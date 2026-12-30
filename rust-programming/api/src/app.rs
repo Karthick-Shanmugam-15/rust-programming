@@ -1,52 +1,26 @@
-use axum;
+use axum::Router;
+use axum::routing::get;
 
-pub enum HttpMethod {
-    GET,
-    POST,
-    PUT,
-    PATCH,
-    DELETE,
-}
+use crate::routes::health::health_check;
 
-struct RoutePath {
-    url: String,
-    method: HttpMethod,
-    enabled: bool,
-}
 
-pub fn routes() -> axum::Router {
-    let mut router = axum::Router::new();
+struct ApiRoute(bool, String, axum::routing::MethodRouter);
 
-    for route in register_routes() {
-        if !route.enabled {
-            continue;
+pub fn routes() -> Router {
+    let mut router = Router::new();
+
+    for ApiRoute(enabled, path, handler) in register_routes() {
+        if enabled {
+            router = router.route(&path, handler);
         }
-
-        match route.method {
-            HttpMethod::GET => {
-                router = router.route(route.url.as_str(), axum::routing::get(crate::features::health::health_check));
-            }
-            _ => {
-                println!("This api path has not been registered yet in app::register_routes(): {}", route.url);
-            }
-        }
-
     }
 
-
-
     router
-
 }
 
-fn register_routes() -> Vec<RoutePath> {
-    let mut routes = Vec::new();
 
-    routes.push(RoutePath {
-        url: "/api/health".to_string(),
-        method: HttpMethod::GET,
-        enabled: true,
-    });
-
-    routes
+fn register_routes() -> Vec<ApiRoute> {
+    vec![
+        ApiRoute(true, "/api/health".to_string(), get(health_check)),
+    ]
 }

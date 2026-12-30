@@ -7,3 +7,6 @@ edition = "2024"
 axum = { workspace = true }
 tokio = { workspace = true }
 serde = { workspace = true }
+chrono = { workspace = true }
+flate2 = { workspace = true }
+bytes = "1.12.2"
