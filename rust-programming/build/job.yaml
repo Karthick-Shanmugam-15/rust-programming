@@ -25,7 +25,7 @@ spec:
         runAsUser: 10001
       containers:
         - name: loki-load-test
-          image: angurajp/loki-load-test:v1
+          image: angurajp/loki-load-test:20261231-233230
           imagePullPolicy: Always
           env:
             - name: URL

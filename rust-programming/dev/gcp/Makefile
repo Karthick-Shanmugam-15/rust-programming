@@ -44,3 +44,6 @@ now-delete:
 .PHONY: build
 build:
 	$(MAKE) -C ../.. build
+
+logs:
+	kubectl logs job/loki-load-test -n karthick -f

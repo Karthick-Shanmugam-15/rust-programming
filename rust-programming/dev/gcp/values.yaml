@@ -97,7 +97,7 @@ loki:
     remote_timeout: 20s
 
   querier:
-    max_concurrent: 8
+    max_concurrent: 4
     #query_ingesters_within: 45m
     query_store_only: true
 

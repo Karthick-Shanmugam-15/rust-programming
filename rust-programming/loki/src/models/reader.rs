@@ -1,9 +1,8 @@
-
-use std::env;
-use std::sync::atomic::AtomicUsize;
 use chrono::{DateTime, Utc};
 use serde;
 use serde::Serialize;
+use std::env;
+use std::sync::atomic::AtomicUsize;
 
 #[derive(Serialize)]
 pub struct Param {
@@ -19,11 +18,12 @@ pub struct DistributeRequest {
 
 impl DistributeRequest {
     pub fn increment(&self) -> usize {
-        self.counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        self.counter
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     }
 }
 
-
+#[derive(Debug)]
 pub struct Config {
     pub users: usize,
     pub time_to_run: usize,
