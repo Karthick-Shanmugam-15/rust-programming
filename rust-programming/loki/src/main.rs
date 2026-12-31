@@ -13,10 +13,21 @@ use crate::models::reader::Config;
 #[tokio::main]
 async fn main() -> Result<()>  {
     setup_logging();
-    run_query(Config { users: 1, time_to_run: 10 }).await;
+    run_query(Config {
+        users: env_number("USERS", 1),
+        time_to_run: env_number("TIME_TO_RUN", 10),
+    }).await;
     Ok(())
 }
 
+
+// reads a whole number from env, or uses the default if it is not set
+fn env_number(name: &str, default: usize) -> usize {
+    match std::env::var(name) {
+        Ok(v) => v.parse().unwrap_or_else(|_| panic!("{name} must be a whole number, found = {v:?}")),
+        Err(_) => default,
+    }
+}
 
 fn setup_logging() {
     let level = std::env::var("RUST_LOG").unwrap_or_else(|_| "error".to_string());

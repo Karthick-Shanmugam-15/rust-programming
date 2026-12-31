@@ -13,27 +13,24 @@ use crate::reader::time_based::time_based;
 
 pub async fn run_query(config: models::reader::Config) {
     let counter_map: Arc<Mutex<HashMap<String, LokiResult>>> = Arc::new(Mutex::new(HashMap::new()));
-    let api_client = Arc::new(
-        Client::builder()
-            .timeout(std::time::Duration::from_secs(300)) // a stuck request must not block exit
-            .build()
-            .expect("could not set up the HTTP client before sending any requests (TLS or client settings problem)"),
-    );
-
-
     let distribute_request = Arc::new(models::reader::DistributeRequest {
         counter: AtomicUsize::new(0),
     });
 
+    let start = chrono::Utc::now();
     let handler_type = std::env::var("HANDLER_TYPE").ok();
-    let handlers = match handler_type {
-        Some(v) if v == "count" => {
-            count_based(config, distribute_request, counter_map)
+    // clone the Arcs: they are still needed for the summary below
+    let handlers = match handler_type.as_deref() {
+        Some("count") => {
+            count_based(config, Arc::clone(&distribute_request), Arc::clone(&counter_map)).await
         }
-        Some(v) if v == "time" => {
-            time_based(config, distribute_request, counter_map)
+        Some("time") => {
+            time_based(config, Arc::clone(&distribute_request), Arc::clone(&counter_map)).await
         }
-        _ => { error!("unknown handle type has been founc = {:?}", handler_type) }
+        _ => {
+            error!("HANDLER_TYPE must be \"count\" or \"time\", found = {:?}", handler_type);
+            return;
+        }
     };
 
     // wait for in-flight requests, so slow ones are counted too

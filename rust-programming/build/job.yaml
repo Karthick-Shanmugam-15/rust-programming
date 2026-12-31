@@ -36,6 +36,14 @@ spec:
               value: "5"
             - name: QUERY_TYPE # minutes of logs each query reads
               value: "9"
+            - name: HANDLER_TYPE # how the load runs: "count" or "time"
+              value: "count"
+            - name: USERS # requests sent per second
+              value: "10"
+            - name: TIME_TO_RUN # count: seconds to run (total = USERS x TIME_TO_RUN), time: minutes to run
+              value: "1"
+            - name: RUST_LOG
+              value: "error"
           resources:
             requests:
               cpu: 100m
