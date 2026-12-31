@@ -1,5 +1,6 @@
 mod reader;
 mod models;
+mod utils;
 
 use mini_redis::{client, Result};
 use tracing:: { error, info};
@@ -12,7 +13,7 @@ use crate::models::reader::Config;
 #[tokio::main]
 async fn main() -> Result<()>  {
     setup_logging();
-    run_query(Config { users: 1, time_to_run: 1 }).await;
+    run_query(Config { users: 1, time_to_run: 10 }).await;
     Ok(())
 }
 

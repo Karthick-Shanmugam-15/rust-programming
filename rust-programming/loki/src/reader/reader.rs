@@ -8,8 +8,10 @@ use std::collections::HashMap;
 use crate::models::reader::{LokiResult, Param};
 use reqwest::Client;
 use reqwest::header::{HeaderMap, HeaderValue};
+use crate::reader::count_based::count_based;
+use crate::reader::time_based::time_based;
 
-pub async  fn run_query(config: models::reader::Config) {
+pub async fn run_query(config: models::reader::Config) {
     let counter_map: Arc<Mutex<HashMap<String, LokiResult>>> = Arc::new(Mutex::new(HashMap::new()));
     let api_client = Arc::new(
         Client::builder()
@@ -23,40 +25,19 @@ pub async  fn run_query(config: models::reader::Config) {
         counter: AtomicUsize::new(0),
     });
 
-    let time_to_run = config.time_to_run;
-    let now = chrono::Utc::now();
-    let end = now + Duration::seconds(time_to_run as i64);
-
-    let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
-
-
-    let start = chrono::Utc::now();
-    let mut handles = Vec::new();
-    while chrono::Utc::now().timestamp() < end.timestamp() {
-        interval.tick().await; // first, before spawning
-        for idx in 1..=config.users {
-            let distribute_request = Arc::clone(&distribute_request); // new
-            let api_client = Arc::clone(&api_client);
-            let counter_map = Arc::clone(&counter_map);   // add this
-
-            let handle = tokio::spawn(async move {
-                let n: usize = std::env::var("QUERY_TYPE")
-                    .ok()
-                    .and_then(|value| value.parse::<usize>().ok())
-                    .unwrap_or_else(|| distribute_request.increment());
-
-                match n % 10{
-                    0..=5 => simple_query(&api_client, &counter_map, idx, n).await,
-                    6..=8 => medium_query(&api_client, &counter_map, idx, n).await,
-                    _ => complex_query(&api_client, &counter_map, idx, n).await,
-                }
-            });
-            handles.push(handle);
+    let handler_type = std::env::var("HANDLER_TYPE").ok();
+    let handlers = match handler_type {
+        Some(v) if v == "count" => {
+            count_based(config, distribute_request, counter_map)
         }
-    }
+        Some(v) if v == "time" => {
+            time_based(config, distribute_request, counter_map)
+        }
+        _ => { error!("unknown handle type has been founc = {:?}", handler_type) }
+    };
 
     // wait for in-flight requests, so slow ones are counted too
-    for handle in handles {
+    for handle in handlers {
         if let Err(e) = handle.await {
             error!("request task failed: {e}");
         }
@@ -70,7 +51,7 @@ pub async  fn run_query(config: models::reader::Config) {
 
 
 
-async fn simple_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<String, LokiResult>>>, user_id: usize, request_no: usize) {
+pub async fn simple_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<String, LokiResult>>>, user_id: usize, request_no: usize) {
     let query = "{virtana_log_type=\"k8s\", k8s_namespace_name=\"controlplane\", k8s_deployment_name=\"log-reader\"}";
     let param = create_param(query);
 
@@ -82,7 +63,7 @@ async fn simple_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<Strin
     error!("simple_query user_id/request_no = [{}/{}], total_time_taken_in_second = {}", user_id, request_no, total_time_taken);
 }
 
-async fn medium_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<String, LokiResult>>>, user_id: usize, request_no: usize) {
+pub async fn medium_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<String, LokiResult>>>, user_id: usize, request_no: usize) {
     let query = "{virtana_log_type=\"k8s\", k8s_namespace_name=\"gatekeeper-system\"} |= \"error\"";
     let param = create_param(query);
 
@@ -94,7 +75,7 @@ async fn medium_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<Strin
     error!("medium_query  user_id/request_no = [{}/{}], total_time_taken_in_second = {}", user_id, request_no, total_time_taken);
 }
 
-async fn complex_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<String, LokiResult>>>, user_id: usize, request_no: usize) {
+pub async fn complex_query(api_client: &Client, counter_map: &Arc<Mutex<HashMap<String, LokiResult>>>, user_id: usize, request_no: usize) {
     let query = "{virtana_log_type=\"k8s\"} |= \"order-id-7f3a9c1e-not-found\"";
     let param = create_param(query);
 
@@ -126,7 +107,7 @@ async fn call_loki(client: &Client, param: Param, counter_map: &Arc<Mutex<HashMa
             (0, 0, 1)
         }
         Ok(res) => {
-            error!("Response: {:?}", res.text().await);
+            error!("query_type = {}, Response: {:?}", query_type, res.text().await);
             (1, 0, 0)
         }
         Err(e) => {
