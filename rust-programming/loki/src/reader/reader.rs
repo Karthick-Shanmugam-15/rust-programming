@@ -13,7 +13,7 @@ pub async  fn run_query(config: models::reader::Config) {
     let counter_map: Arc<Mutex<HashMap<String, LokiResult>>> = Arc::new(Mutex::new(HashMap::new()));
     let api_client = Arc::new(
         Client::builder()
-            .timeout(std::time::Duration::from_secs(60)) // a stuck request must not block exit
+            .timeout(std::time::Duration::from_secs(300)) // a stuck request must not block exit
             .build()
             .expect("could not set up the HTTP client before sending any requests (TLS or client settings problem)"),
     );
@@ -25,14 +25,13 @@ pub async  fn run_query(config: models::reader::Config) {
 
     let time_to_run = config.time_to_run;
     let now = chrono::Utc::now();
-    let end = now + Duration::minutes(time_to_run as i64);
+    let end = now + Duration::seconds(time_to_run as i64);
 
     let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
 
 
-
+    let start = chrono::Utc::now();
     let mut handles = Vec::new();
-
     while chrono::Utc::now().timestamp() < end.timestamp() {
         interval.tick().await; // first, before spawning
         for idx in 1..=config.users {
@@ -41,8 +40,12 @@ pub async  fn run_query(config: models::reader::Config) {
             let counter_map = Arc::clone(&counter_map);   // add this
 
             let handle = tokio::spawn(async move {
-                let n = distribute_request.increment();
-                match n % 10 {
+                let n: usize = std::env::var("QUERY_TYPE")
+                    .ok()
+                    .and_then(|value| value.parse::<usize>().ok())
+                    .unwrap_or_else(|| distribute_request.increment());
+
+                match n % 10{
                     0..=5 => simple_query(&api_client, &counter_map, idx, n).await,
                     6..=8 => medium_query(&api_client, &counter_map, idx, n).await,
                     _ => complex_query(&api_client, &counter_map, idx, n).await,
@@ -59,6 +62,8 @@ pub async  fn run_query(config: models::reader::Config) {
         }
     }
 
+    let end = chrono::Utc::now();
+    error!("start = {start}, end = {end}");
     error!("total numbers of request has been processed = {:?}", distribute_request.counter);
     error!("number of requests has been processed by query type = {:?}", counter_map)
 }
@@ -120,7 +125,10 @@ async fn call_loki(client: &Client, param: Param, counter_map: &Arc<Mutex<HashMa
             error!("http status {status}:  {body}");
             (0, 0, 1)
         }
-        Ok(_) => { (1, 0, 0) }
+        Ok(res) => {
+            error!("Response: {:?}", res.text().await);
+            (1, 0, 0)
+        }
         Err(e) => {
             error!("query_type = {}, request failed: {:?}", query_type, e);
             (0, 1, 0)

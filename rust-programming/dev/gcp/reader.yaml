@@ -1,0 +1,34 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: reader
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 1554000
+  template:
+    metadata:
+      labels:
+        app: reader
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: oc-ns-docker-creds
+      containers:
+        - name: reader
+          image: angurajp/k6-loki-load-test:reader
+          imagePullPolicy: Always
+          args: []
+          env:
+            - name: K6_USERS
+              value: "tenant-a,tenant-b,tenant-c,tenant-d"
+            - name: K6_VUS
+              value: "10"
+            - name: K6_DURATION
+              value: "330m"
+          resources:
+            requests:
+              cpu: "1500m"
+              memory: "4Gi"
+            limits:
+              cpu: "1500m"
+              memory: "4Gi"

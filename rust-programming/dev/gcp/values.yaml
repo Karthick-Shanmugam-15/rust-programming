@@ -1,0 +1,277 @@
+deploymentMode: Distributed
+
+serviceAccount:
+  create: true
+  annotations:
+    iam.gke.io/gcp-service-account: virtana-co-sa@zing-dev-197522.iam.gserviceaccount.com #virtana-17465-logs-shared@zing-dev-197522.iam.gserviceaccount.com #logs-dev-shared@zing-dev-197522.iam.gserviceaccount.com
+
+loki:
+  livenessProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    initialDelaySeconds: 60
+    periodSeconds: 20
+    timeoutSeconds: 20
+    failureThreshold: 5
+
+  readinessProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 5
+
+  startupProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+
+  auth_enabled: true
+  server:
+    grpc_server_max_recv_msg_size: 104857600
+    grpc_server_max_send_msg_size: 104857600
+
+  limits_config:
+    allow_structured_metadata: true
+    volume_enabled: true
+    ingestion_rate_mb: 10
+    ingestion_burst_size_mb: 10
+    max_streams_per_user: 10000
+    max_global_streams_per_user: 50000
+    max_label_names_per_series: 40
+    split_queries_by_interval: 1h
+    retention_period: 6h
+#    max_query_bytes_read: 100MB
+    shard_streams:
+      enabled: true
+
+  schemaConfig:
+    configs:
+      - from: "2020-10-24"
+        store: boltdb-shipper
+        object_store: gcs
+        schema: v11
+        index:
+          prefix: index_
+          period: 24h
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: gcs
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+
+  storage_config:
+    gcs:
+      bucket_name:  platform-shared-loki-bucket-dev
+
+  storage:
+    type: gcs
+    bucketNames:
+      chunks: platform-shared-loki-bucket-dev
+      ruler: platform-shared-loki-bucket-dev
+      admin: platform-shared-loki-bucket-dev
+
+  compactor:
+    retention_enabled: false
+    delete_request_store: gcs
+
+  ingester:
+    chunk_encoding: snappy
+    autoforget_unhealthy: true
+    max_chunk_age: 30m
+    chunk_idle_period: 30m
+    chunk_retain_period: 0s
+    wal:
+      replay_memory_ceiling: 3GB
+      dir: /var/loki/wal
+
+  ingester_client:
+    remote_timeout: 20s
+
+  querier:
+    max_concurrent: 8
+    #query_ingesters_within: 45m
+    query_store_only: true
+
+  frontend:
+    scheduler_worker_concurrency: 20
+
+  runtimeConfig:
+    overrides:
+      cluster-1:
+        ingestion_rate_mb: 10
+        ingestion_burst_size_mb: 10
+        max_streams_per_user: 20000
+      cluster-b:
+        ingestion_rate_mb: 25
+        ingestion_burst_size_mb: 100
+        max_streams_per_user: 4000
+
+  chunk_store_config:
+    chunk_cache_config:
+      memcached:
+        expiration: 1h
+      memcached_client:
+        host: loki-chunks-cache
+
+  commonConfig:
+    replication_factor: 3
+    ring:
+      kvstore:
+        store: memberlist
+
+minio:
+  enabled: false
+
+ingester:
+  replicas: 0
+  persistence:
+    enabled: true
+    claims:
+      - name: data
+        accessModes:
+          - ReadWriteOnce
+        size: 100Gi
+        storageClass: "standard"
+    accessModes:
+      - ReadWriteOnce
+    mountPath: /var/loki
+  serviceType: NodePort
+  zoneAwareReplication:
+    enabled: false
+  maxUnavailable: 1
+  resources:
+    requests:
+      cpu: 2500m
+      memory: 5Gi
+    limits:
+      cpu: 2500m
+      memory: 5Gi
+
+distributor:
+  # serviceType: NodePort
+  replicas: 0
+  resources:
+    requests:
+      cpu: 1
+      memory: 660Mi
+    limits:
+      cpu: 1
+      memory: 660Mi
+
+indexGateway:
+  replicas: 1
+  ring:
+    kvstore:
+      store: memberlist
+  resources:
+    requests:
+      cpu: 670m
+      memory: 2Gi
+    limits:
+      cpu: 670m
+      memory: 2Gi
+
+querier:
+  replicas: 3
+  serviceType: NodePort
+  maxUnavailable: 1
+  resources:
+    requests:
+      cpu: 1110m
+      memory: 1110Mi
+    limits:
+      cpu: 1110m
+      memory: 1110Mi
+
+queryFrontend:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 670m
+      memory: 1330Mi
+    limits:
+      cpu: 670m
+      memory: 1330Mi
+
+queryScheduler:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 670m
+      memory: 330Mi
+    limits:
+      cpu: 670m
+      memory: 330Mi
+
+compactor:
+  replicas: 0
+  resources:
+    requests:
+      cpu: 670m
+      memory: 3300Mi
+    limits:
+      cpu: 670m
+      memory: 3300Mi
+
+resultsCache:
+  enabled: false
+  replicas: 0
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1228Mi
+    limits:
+      cpu: 500m
+      memory: 1228Mi
+
+chunksCache:
+  enabled: true
+  defaultValidity: 1h
+  replicas: 0
+  allocatedMemory: 6144
+  resources:
+    requests:
+      cpu: 500m
+      memory: 8192Mi
+    limits:
+      cpu: 500m
+      memory: 8192Mi
+
+bloomPlanner:
+  replicas: 0
+bloomBuilder:
+  replicas: 0
+bloomGateway:
+  replicas: 0
+
+backend:
+  replicas: 0
+read:
+  replicas: 0
+write:
+  replicas: 0
+
+singleBinary:
+  replicas: 0
+
+imagePullSecrets:
+  - name: oc-ns-docker-creds
+
+test:
+  enabled: false
+
+lokiCanary:
+  enabled: false
+
+memberlist:
+  join_members:
+    - loki-memberlist

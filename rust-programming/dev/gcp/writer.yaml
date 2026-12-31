@@ -1,0 +1,38 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: writer-1
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 1254000
+  template:
+    metadata:
+      labels:
+        app: writer-1
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: oc-ns-docker-creds
+      containers:
+        - name: writer-1
+          image: angurajp/writer:writer
+          imagePullPolicy: Always
+          args: []
+          env:
+            - name: K6_USERS
+              value: "tenant-a,tenant-b,tenant-c,tenant-d"
+            - name: K6_VUS
+              value: "10"
+            - name: K6_DURATION
+              value: "300m"
+            - name: K6_BATCH_SIZE
+              value: "1MB"  # 256KB, 1MB, 2MB, 5MB
+            - name: NO_OF_STREAMS
+              value: "40"
+          resources:
+            requests:
+              cpu: "1"
+              memory: "1Gi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"

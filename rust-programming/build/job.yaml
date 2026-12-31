@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loki-load-test
+  namespace: karthick
+  labels:
+    app: loki-load-test
+spec:
+  ttlSecondsAfterFinished: 172800 # keep the finished job and its logs for 2 days
+  backoffLimit: 0                 # do not repeat the load test if it fails
+  activeDeadlineSeconds: 600      # stop it if it runs longer than 10 minutes
+  template:
+    metadata:
+      labels:
+        app: loki-load-test
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: oc-ns-docker-creds
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: loki-load-test
+          image: angurajp/loki-load-test:v1
+          imagePullPolicy: Always
+          env:
+            - name: URL
+              value: http://loki-query-frontend.karthick.svc:3100/loki/api/v1/query_range
+            - name: ORG_ID
+              value: b8eed7a6-b56c-46fb-b4ab-9dbe260533e7
+            - name: WINDOW # minutes of logs each query reads
+              value: "5"
+            - name: QUERY_TYPE # minutes of logs each query reads
+              value: "9"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
