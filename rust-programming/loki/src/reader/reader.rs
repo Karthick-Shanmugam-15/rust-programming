@@ -17,7 +17,7 @@ pub async fn run_query(config: models::reader::Config) {
         counter: AtomicUsize::new(0),
     });
 
-    let start = chrono::Utc::now();
+    let start = chrono::Utc::now().timestamp();
     let handler_type = std::env::var("HANDLER_TYPE").ok();
     // clone the Arcs: they are still needed for the summary below
     let handlers = match handler_type.as_deref() {
@@ -53,7 +53,7 @@ pub async fn run_query(config: models::reader::Config) {
         }
     }
 
-    let end = chrono::Utc::now();
+    let end = chrono::Utc::now().timestamp();
     error!("start = {start}, end = {end}");
     error!(
         "total numbers of request has been processed = {:?}",
