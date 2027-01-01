@@ -1,0 +1,12 @@
+[package]
+name = "logs-data-receiver"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tokio = { workspace = true }
+axum = { workspace = true }
+serde = { workspace = true}
+flate2 = { workspace = true }
+trace = { workspace = true}
+tracing-subscriber = { workspace = true }
