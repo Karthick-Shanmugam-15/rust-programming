@@ -8,5 +8,7 @@ tokio = { workspace = true }
 axum = { workspace = true }
 serde = { workspace = true}
 flate2 = { workspace = true }
-trace = { workspace = true}
+tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+snap = { workspace = true }
+rdkafka = { workspace = true }

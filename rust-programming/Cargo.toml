@@ -13,3 +13,5 @@ mini-redis = "0.4"
 reqwest = { version = "0.13.6", features = ["json", "query"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+snap = "1.1.2"
+rdkafka = { version = "0.40.0", features = ["cmake-build"]}

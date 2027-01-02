@@ -1,1 +1,1 @@
-pub mod logs_receiver_response;
+pub mod logs;
